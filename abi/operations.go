@@ -10,6 +10,10 @@ const (
 	Probe           Operation = "probe"
 	Capabilities    Operation = "capabilities"
 
+	// Optional census operations advertised together in Manifest.Inventory.
+	ListInventoryPage Operation = "list_inventory_page" // PageInput -> connector.InventoryPage
+	GetZoneInventory  Operation = "get_zone_inventory"  // ZoneID -> ZoneInventory
+
 	// Zones.
 	ListZonesPage   Operation = "list_zones_page"
 	GetZone         Operation = "get_zone"

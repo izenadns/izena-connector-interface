@@ -51,8 +51,19 @@ type Result struct {
 // Manifest declares how the host binds HTTP to persisted connection fields.
 // Settings are passed to the guest separately from secret values.
 type Manifest struct {
+	Inventory   bool `json:",omitempty"`
 	Description connector.Description
 	HTTP        HTTPBinding
+}
+
+// ZoneInventory carries a counting-only zone and the first page of stored
+// individual records. Continue with ListRecordsPage at RecordLimit. A
+// failure on the first records request must retain the successful Zone
+// alongside Result.Error so its signing state is still available.
+type ZoneInventory struct {
+	Zone        connector.Zone
+	Records     connector.Page[connector.IndividualRecord]
+	RecordLimit int `json:",omitempty"`
 }
 
 type HTTPBinding struct {
