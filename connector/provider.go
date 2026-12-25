@@ -26,6 +26,12 @@ type Description struct {
 	ID               string
 	Name             string
 	ConnectionFields []ConnectionField
+	// SharedStorage permits routing storage operations through equivalent
+	// endpoints of one verified writable inventory. Node actions remain local.
+	SharedStorage bool `json:",omitempty"`
+	// Transfers requires the connector to report transfer roles even when
+	// a secondary's sources cannot be determined.
+	Transfers bool `json:",omitempty"`
 }
 
 // ConnectionField describes a string setting rendered by Izena. Secret fields

@@ -21,6 +21,9 @@ type ZoneMutator interface {
 	DNSSECOperations
 	ZoneActions
 
+	// CreateZone must never replace an existing zone. For a transfer
+	// secondary, verify the returned role and the entire normalized source
+	// set. A missing or mismatched result after creation is ErrMalformed.
 	CreateZone(context.Context, ZoneCreateInput) (Zone, error)
 	// UpdateZone reports whether an upstream mutation was attempted, even on failure.
 	UpdateZone(context.Context, string, ZoneUpdateInput) (ZoneUpdateResult, error)
@@ -36,13 +39,50 @@ type ZoneActions interface {
 	AxfrZone(context.Context, string) error
 }
 
+// ZoneCacheInvalidator is optional. InvalidateZoneCache must be safe to repeat
+// on each member of the writing registration. The absolute apex comes from a
+// live result supplied by this connector, never a record owner or opaque ID.
+type ZoneCacheInvalidator interface {
+	InvalidateZoneCache(ctx context.Context, apex string) error
+}
+
+const (
+	RolePrimary   = "primary"
+	RoleSecondary = "secondary"
+)
+
+// Transfer describes the same zone in list, inventory and exact reads. The
+// native Kind and operation capabilities are independent. Omit unsupported
+// facts. A known secondary remains read-only even with missing sources.
+type Transfer struct {
+	Role string
+	// Sources is the complete, sorted, distinct set of literal IP:port
+	// references observed by a receiver. Omit the set if any item is unknown.
+	// These are matching data only and must never be dialed.
+	Sources []string `json:",omitempty"`
+	// Class and View must both be established to correlate a validated Name.
+	Class string
+	View  string
+	// Unique guarantees one zone per canonical name in this inventory,
+	// class and view, including zones hidden by authorization.
+	Unique bool `json:",omitempty"`
+}
+
 type ZoneMetadata struct {
+	Transfer *Transfer `json:",omitempty"`
+	// CacheApex authorizes a purge after deletion or an attempted kind change.
+	CacheApex         string `json:",omitempty"`
 	ID                string
 	Name              string
 	Kind              string
 	Serial            *int64
 	DNSSEC            *bool
 	DNSSECUnavailable bool `json:",omitempty"`
+	// DNSSECDeferred is set only by ListInventoryPage when a zone supports
+	// inspection but requires a separate status read. An attempted read
+	// that failed sets DNSSECUnavailable instead. Only explicit false means
+	// the zone is unsigned.
+	DNSSECDeferred bool `json:",omitempty"`
 	// DeleteZone reports the current deletion capability in GetZoneMetadata.
 	DeleteZone bool
 	// MutationCapabilitiesUnavailable reports that a capability read failed.
@@ -53,11 +93,15 @@ type ZoneMetadata struct {
 }
 
 type Zone struct {
-	ID     string
-	Name   string
-	Kind   string
-	Serial *int64
-	RRsets []RRset
+	Transfer *Transfer `json:",omitempty"`
+	// CacheApex authorizes a purge after creation, a kind change or an
+	// RRset change validated using this zone. Empty skips maintenance.
+	CacheApex string `json:",omitempty"`
+	ID        string
+	Name      string
+	Kind      string
+	Serial    *int64
+	RRsets    []RRset
 	// DNSSEC reports signing configuration. DNSSECUnavailable distinguishes a failed status read from unavailable capability.
 	DNSSEC            *bool
 	DNSSECUnavailable bool `json:",omitempty"`

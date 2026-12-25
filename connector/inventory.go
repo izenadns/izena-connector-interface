@@ -2,9 +2,11 @@ package connector
 
 import "context"
 
-// InventoryReader is optional. Its reads are for counting only. They must
-// preserve the stored and published values of the ordinary reads, but may
-// omit editing capabilities. A catalog may defer signing to the zone read.
+// InventoryReader supplies the directory and census without editing rights.
+// The catalog must cover the ordinary list and preserve each zone's ID,
+// name, kind, available serial and transfer facts. Set DNSSECDeferred if
+// signing requires enrichment. GetZoneInventory preserves the stored and
+// published values of ordinary reads but may omit editing capabilities.
 // Successful reads must use explicit empty slices for empty catalogs and
 // for the zone's stored record collection (RRsets or individual records).
 type InventoryReader interface {

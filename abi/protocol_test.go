@@ -133,3 +133,30 @@ func TestRecordBatchWireFormat(t *testing.T) {
 		t.Fatalf("status request = %s, want %s", request, want)
 	}
 }
+
+func TestTransferFactsAndOptionalCacheScope(t *testing.T) {
+	zone := connector.Zone{
+		ID: "opaque", Name: "dual.example.", Kind: "slave",
+		Transfer: &connector.Transfer{
+			Role: connector.RoleSecondary, Class: "IN", View: "private",
+			Sources: []string{"192.0.2.1:53", "[2001:db8::1]:5353"},
+		},
+	}
+	wire, err := Marshal(ZoneInventory{Zone: zone})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var inventory ZoneInventory
+	if err := json.Unmarshal(wire, &inventory); err != nil || !reflect.DeepEqual(inventory.Zone, zone) {
+		t.Fatalf("inventory lost transfer facts: %+v, %v", inventory.Zone, err)
+	}
+	request, err := Marshal(Request{Operation: InvalidateZoneCache, Name: "dual.example."})
+	if err != nil || string(request) != `{"Operation":"invalidate_zone_cache","Name":"dual.example."}` {
+		t.Fatalf("cache request = %s, %v", request, err)
+	}
+	var legacy Manifest
+	if err := json.Unmarshal([]byte(`{"Description":{"ID":"example"}}`), &legacy); err != nil ||
+		legacy.Description.Transfers || legacy.Description.SharedStorage || legacy.ZoneCache {
+		t.Fatal("an existing connector opted into unverified capabilities")
+	}
+}

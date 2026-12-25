@@ -51,6 +51,7 @@ type Result struct {
 // Manifest declares how the host binds HTTP to persisted connection fields.
 // Settings are passed to the guest separately from secret values.
 type Manifest struct {
+	ZoneCache   bool `json:",omitempty"`
 	Inventory   bool `json:",omitempty"`
 	Description connector.Description
 	HTTP        HTTPBinding

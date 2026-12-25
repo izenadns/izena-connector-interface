@@ -52,6 +52,10 @@ const (
 	GetDNSSEC Operation = "get_dnssec"
 	SetDNSSEC Operation = "set_dnssec"
 
+	// Optional, advertised in Manifest.ZoneCache. Request.Name is the
+	// validated absolute cache apex. No result value.
+	InvalidateZoneCache Operation = "invalidate_zone_cache"
+
 	// Zone actions.
 	RectifyZone Operation = "rectify_zone"
 	NotifyZone  Operation = "notify_zone"

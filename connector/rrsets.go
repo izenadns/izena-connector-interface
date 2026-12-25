@@ -24,6 +24,9 @@ type PublishedRRset struct {
 }
 
 type RRset struct {
+	// ZoneName is the optional validated cache apex from an exact RRset
+	// read. Exclude it from record content, versions and mutation inputs.
+	ZoneName string `json:",omitempty"`
 	// ID is opaque and scoped to this zone. It is empty for name-and-type RRsets.
 	ID       string `json:",omitempty"`
 	Name     string
