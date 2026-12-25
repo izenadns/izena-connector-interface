@@ -3,6 +3,15 @@
 The shared Go types and versioned Wasm ABI for Izena DNS connectors. Go types live in
 [connector](connector) and the v1 protocol in [abi](abi).
 
+Set `HTTPBinding.DefaultRateLimit` for providers with a known request
+budget. The host shares it across replicas per connector and origin.
+Administrator overrides take precedence. Omit it to use the host default.
+
+For ordinary `GetZone` reads, `abi.ZoneDetail.BackendFeatures` can return
+up to 512 bytes of non-secret JSON flags for the endpoint. Izena may pass
+them back in `Request.Input` for three seconds. Always derive zone-specific
+capabilities from the current zone and verify mutations live.
+
 ## Directory and census reads
 
 Set `Manifest.Inventory` only when both `ListInventoryPage` and

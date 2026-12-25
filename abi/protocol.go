@@ -57,6 +57,14 @@ type Manifest struct {
 	HTTP        HTTPBinding
 }
 
+// ZoneDetail may supply non-secret, endpoint-wide capability flags for reuse
+// as Input on ordinary GetZone reads. Never include zone data, credentials or
+// raw configuration. Writes and forced refreshes must discover features live.
+type ZoneDetail struct {
+	connector.Zone
+	BackendFeatures json.RawMessage `json:",omitempty"`
+}
+
 // ZoneInventory carries a counting-only zone and the first page of stored
 // individual records. Continue with ListRecordsPage at RecordLimit. A
 // failure on the first records request must retain the successful Zone
@@ -68,9 +76,17 @@ type ZoneInventory struct {
 }
 
 type HTTPBinding struct {
-	URLSetting  string
-	CASetting   string
-	Credentials []HTTPHeaderCredential
+	URLSetting       string
+	CASetting        string
+	Credentials      []HTTPHeaderCredential
+	DefaultRateLimit *RateLimit `json:",omitempty"`
+}
+
+// RateLimit is a suggested per-origin HTTP budget shared by the installation.
+// Rate is requests per second. Rate and Burst must each be between 1 and 10000.
+type RateLimit struct {
+	Rate  int `json:"rate"`
+	Burst int `json:"burst"`
 }
 
 type HTTPHeaderCredential struct {
